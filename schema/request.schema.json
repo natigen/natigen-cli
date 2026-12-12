@@ -1,0 +1,449 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/natigen/natigen-cli/main/schema/request.schema.json",
+  "title": "natigen worker request, contract version 1",
+  "description": "The one JSON document natigen-cli writes to a backend worker's stdin. Shared by natigen-kotlin and natigen-dart; the configuration part is the natigen-dart (bindsmith) configuration. See docs/contract.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "base_dir",
+    "name",
+    "output",
+    "platforms"
+  ],
+  "properties": {
+    "contract_version": {
+      "description": "Version of this contract. A worker that does not speak it exits 2.",
+      "const": 1
+    },
+    "base_dir": {
+      "type": "string",
+      "description": "Absolute directory, with forward slashes, that every relative path in the request and every path in the response is relative to. Set by natigen-cli to the directory of the configuration file.",
+      "pattern": "^(/|[A-Za-z]:/)"
+    },
+    "name": {
+      "type": "string",
+      "description": "Base name of the generated library: my_sdk.dart."
+    },
+    "output": {
+      "type": "string",
+      "description": "Directory for the generated bindings, relative to this file. Under lib/, because a binding is reached by a package: URI."
+    },
+    "facade": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "library": {
+          "type": "string",
+          "description": "Path of the facade library to write. Under lib/, because it is what callers import."
+        },
+        "unsupported": {
+          "type": "string",
+          "description": "What the facade does where a platform has no symbol.",
+          "enum": [
+            "throw",
+            "stub",
+            "omit"
+          ]
+        }
+      }
+    },
+    "platforms": {
+      "type": "object",
+      "description": "One entry per Flutter platform to generate for.",
+      "additionalProperties": false,
+      "properties": {
+        "android": {
+          "$ref": "#/$defs/platform"
+        },
+        "ios": {
+          "$ref": "#/$defs/platform"
+        },
+        "macos": {
+          "$ref": "#/$defs/platform"
+        },
+        "windows": {
+          "$ref": "#/$defs/platform"
+        },
+        "linux": {
+          "$ref": "#/$defs/platform"
+        },
+        "web": {
+          "$ref": "#/$defs/platform"
+        }
+      }
+    },
+    "fixups": {
+      "type": "array",
+      "description": "Declarative edits applied to the IR after the drivers.",
+      "items": {
+        "$ref": "#/$defs/fixup"
+      }
+    },
+    "verify": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "markers": {
+          "type": "string",
+          "description": "Whether an unacknowledged verify marker fails.",
+          "enum": [
+            "error",
+            "warn"
+          ]
+        },
+        "compile": {
+          "type": "array",
+          "description": "Platforms whose generated code must compile.",
+          "items": {
+            "type": "string",
+            "enum": [
+              "android",
+              "ios",
+              "macos",
+              "windows",
+              "linux",
+              "web"
+            ]
+          }
+        },
+        "size_budget": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "lines": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "platform": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "driver": {
+          "type": "string",
+          "description": "Which generator reads the native API.",
+          "enum": [
+            "c",
+            "objc",
+            "swift",
+            "jvm",
+            "winmd",
+            "dts",
+            "dbus"
+          ]
+        },
+        "inherit": {
+          "type": "string",
+          "description": "Take this platform's whole configuration from another one.",
+          "enum": [
+            "android",
+            "ios",
+            "macos",
+            "windows",
+            "linux",
+            "web"
+          ]
+        },
+        "headers": {
+          "type": "array",
+          "description": "Entry-point headers, for the c and objc drivers.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "compiler_options": {
+          "type": "array",
+          "description": "Extra clang arguments (-I, -D, -isysroot) for the c and objc drivers.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sysroot": {
+          "type": "string",
+          "description": "SDK root passed to clang as -isysroot, for the c and objc drivers. On macOS the default is `xcrun --show-sdk-path`."
+        },
+        "framework_paths": {
+          "type": "array",
+          "description": "Framework search directories passed as -F, for the c and objc drivers. The SDK's System/Library/Frameworks is added when a sysroot is known.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "xml": {
+          "type": "array",
+          "description": "D-Bus introspection XML files, for the dbus driver.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "deps": {
+          "$ref": "#/$defs/deps"
+        },
+        "include": {
+          "$ref": "#/$defs/include"
+        },
+        "compile_sdk": {
+          "description": "Android API level whose android.jar jnigen binds against.",
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "module": {
+          "type": "string",
+          "description": "Swift module the sources and generated wrapper compile into."
+        },
+        "sources": {
+          "type": "array",
+          "description": "Swift or Kotlin sources the driver reads.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "kotlin": {
+          "type": "object",
+          "description": "How Kotlin constructs cross into Dart.",
+          "additionalProperties": false,
+          "properties": {
+            "suspend": {
+              "type": "string",
+              "enum": [
+                "future",
+                "callback"
+              ]
+            },
+            "flow": {
+              "type": "string",
+              "enum": [
+                "stream",
+                "callback"
+              ]
+            }
+          }
+        },
+        "wrapper": {
+          "type": "string",
+          "description": "Generate a native bridge for members the driver cannot carry across.",
+          "enum": [
+            "auto",
+            "off",
+            "only"
+          ]
+        },
+        "build": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "hook": {
+              "type": "string",
+              "enum": [
+                "native_toolchain_c",
+                "native_toolchain_cmake"
+              ]
+            },
+            "sources": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "include": {
+      "type": "object",
+      "description": "Glob patterns for the symbols to bind, by kind.",
+      "additionalProperties": false,
+      "properties": {
+        "classes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "types": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "protocols": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "functions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "structs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "enums": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "globals": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "typedefs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "exports": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "deps": {
+      "type": "object",
+      "description": "Packages to resolve and pin in bindsmith.lock.",
+      "additionalProperties": false,
+      "properties": {
+        "maven": {
+          "type": "array",
+          "description": "group:artifact:version coordinates.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "repositories": {
+          "type": "array",
+          "description": "Maven repository URLs, searched in order, each https:// or a file:// directory. Defaults to Maven Central; an Android dependency usually needs Google's too.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "swiftpm": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "url",
+              "from"
+            ],
+            "properties": {
+              "url": {
+                "type": "string"
+              },
+              "from": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "npm": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "nuget": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "pkg_config": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "fixup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "match"
+      ],
+      "properties": {
+        "match": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "symbol"
+          ],
+          "properties": {
+            "symbol": {
+              "type": "string"
+            },
+            "platform": {
+              "type": "string",
+              "enum": [
+                "android",
+                "ios",
+                "macos",
+                "windows",
+                "linux",
+                "web"
+              ]
+            }
+          }
+        },
+        "rename": {
+          "type": "string"
+        },
+        "hide": {
+          "type": "boolean"
+        },
+        "threading": {
+          "type": "string",
+          "enum": [
+            "any",
+            "main"
+          ]
+        },
+        "nullability": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "returns": {
+              "type": "string",
+              "enum": [
+                "nonnull",
+                "nullable",
+                "unknown"
+              ]
+            }
+          }
+        },
+        "ack": {
+          "type": "boolean",
+          "description": "A human reviewed this symbol: drop its verify markers."
+        }
+      }
+    }
+  }
+}
