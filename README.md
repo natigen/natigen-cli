@@ -60,4 +60,4 @@ macOS binaries are best built natively on macOS (Apple SDK and code signing).
 
 ## License
 
-TBD.
+Licensed under the [Apache License 2.0](LICENSE).
