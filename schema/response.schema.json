@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/natigen/natigen-cli/main/schema/response.schema.json",
+  "title": "natigen worker response, contract version 1",
+  "description": "The one JSON document a backend worker writes to stdout. See docs/contract.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "files",
+    "diagnostics"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": 1
+    },
+    "files": {
+      "type": "array",
+      "description": "Generated files. Empty unless the exit code is 0.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "content"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Relative to base_dir, forward slashes, no empty, '.' or '..' segments.",
+            "pattern": "^[^/\\\\:]"
+          },
+          "content": {
+            "type": "string",
+            "description": "UTF-8 text with LF line endings, written byte for byte."
+          }
+        }
+      }
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "severity",
+          "message"
+        ],
+        "properties": {
+          "severity": {
+            "type": "string",
+            "enum": [
+              "error",
+              "warning",
+              "note"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1
+          },
+          "file": {
+            "type": "string",
+            "description": "Forward slashes; absolute or relative to base_dir."
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "column": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    }
+  }
+}

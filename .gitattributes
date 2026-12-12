@@ -1,0 +1,2 @@
+# The worker contract requires LF everywhere (docs/contract.md); keep Windows checkouts byte-identical.
+* text=auto eol=lf

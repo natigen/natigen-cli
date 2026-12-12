@@ -1,0 +1,49 @@
+# Generated from ci/workflows.cue by ci/generate.sh. Do not edit.
+name: CI
+"on":
+  push:
+    branches:
+      - main
+  pull_request: {}
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CGO_ENABLED: "0"
+jobs:
+  workflows:
+    name: Generated workflows are up to date
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      - name: Regenerate
+        run: ci/generate.sh
+      - name: Check for drift
+        run: git diff --exit-code .github/workflows
+  test:
+    name: Test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-24.04
+          - macos-15
+          - windows-2025
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      - name: Format
+        run: test -z "$(gofmt -l .)"
+      - name: Test
+        run: go test ./...
+      - name: Vet for every OS
+        run: for os in darwin linux windows; do GOOS=$os go vet ./...; done
+      - name: Cross-build
+        run: for t in darwin/arm64 darwin/amd64 linux/amd64 linux/arm64 windows/amd64; do GOOS=${t%/*} GOARCH=${t#*/} go build -o /dev/null ./cmd/natigen-cli; done
