@@ -37,7 +37,7 @@ vendor those two files byte for byte and test that their copies match.
 
 ## Request
 
-One shared schema for both backends, modelled on the natigen-dart (bindsmith)
+One shared schema for both backends, modelled on the natigen-dart
 configuration: `schema/request.schema.json`.
 
 | Field | Required | Meaning |

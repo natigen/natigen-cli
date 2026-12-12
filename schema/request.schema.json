@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/natigen/natigen-cli/main/schema/request.schema.json",
   "title": "natigen worker request, contract version 1",
-  "description": "The one JSON document natigen-cli writes to a backend worker's stdin. Shared by natigen-kotlin and natigen-dart; the configuration part is the natigen-dart (bindsmith) configuration. See docs/contract.md.",
+  "description": "The one JSON document natigen-cli writes to a backend worker's stdin. Shared by natigen-kotlin and natigen-dart; the configuration part is the natigen-dart configuration. See docs/contract.md.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -326,7 +326,7 @@
     },
     "deps": {
       "type": "object",
-      "description": "Packages to resolve and pin in bindsmith.lock.",
+      "description": "Packages to resolve and pin in natigen_dart.lock.",
       "additionalProperties": false,
       "properties": {
         "maven": {
@@ -441,7 +441,7 @@
         },
         "ack": {
           "type": "boolean",
-          "description": "A human reviewed this symbol: drop its verify markers."
+          "description": "A human reviewed this symbol: its verify markers are kept as acknowledged and no longer fail natigen-dart verify."
         }
       }
     }
